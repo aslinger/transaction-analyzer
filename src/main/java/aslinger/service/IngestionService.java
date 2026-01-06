@@ -1,11 +1,10 @@
 package aslinger.service;
 
+import java.util.Properties;
+import java.util.concurrent.Executors;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringSerializer;
-
-import java.util.Properties;
-import java.util.concurrent.Executors;
 
 public class IngestionService {
 
@@ -22,12 +21,9 @@ public class IngestionService {
             System.out.println("🚀 Ingestion Service Started...");
 
             for (int i = 0; i < 50; i++) {
-                // FIX: Removed the second argument (TOPIC)
-                // The topic is now hardcoded inside LoadGenerator
                 executor.submit(new LoadGenerator(producer));
             }
 
-            // Keep the app alive
             Thread.sleep(Long.MAX_VALUE);
         } catch (Exception e) {
             e.printStackTrace();

@@ -4,6 +4,7 @@ import aslinger.model.Transaction;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.util.concurrent.AtomicDouble;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import java.util.List;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -13,8 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import redis.clients.jedis.JedisPooled;
 import redis.clients.jedis.Pipeline;
-
-import java.util.List;
 
 @Service
 public class FraudProcessor {
@@ -47,18 +46,14 @@ public class FraudProcessor {
             Transaction tx = mapper.readValue(record.value(), Transaction.class);
             String traceId = tx.traceId();
 
-            // 1. Dynamic Threshold Check
             if (tx.amount() > fraudThreshold.get()) {
                 log.warn("[{}] 🚨 MANUAL THRESHOLD FRAUD ($ > $)", traceId, tx.amount(), fraudThreshold.get());
             }
-
-            // 2. Velocity Check (Redis)
             if (checkVelocity(tx.userId(), tx.timestamp())) {
                 log.warn("[{}] 🚨 VELOCITY FRAUD (User: {})", traceId, tx.userId());
-                return; // Stop processing
+                return;
             }
 
-            // 3. AI Inference
             circuitBreaker.executeRunnable(() -> {
                 boolean isFraud = aiService.isFraud(tx);
                 if (isFraud && tx.amount() > 1000) {

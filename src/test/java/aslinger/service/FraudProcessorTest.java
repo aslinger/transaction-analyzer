@@ -1,9 +1,13 @@
 package aslinger.service;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import aslinger.model.Transaction;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.util.concurrent.AtomicDouble;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import java.util.Arrays;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -15,22 +19,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import redis.clients.jedis.JedisPooled;
 import redis.clients.jedis.Pipeline;
 
-import java.util.Arrays;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 class FraudProcessorTest {
 
+    private final ObjectMapper mapper = new ObjectMapper();
+    private final CircuitBreaker circuitBreaker = CircuitBreaker.ofDefaults("test-cb");
     @Mock JedisPooled redis;
     @Mock Pipeline pipeline;
     @Mock AIService aiService;
     @Mock KafkaProducer<String, String> dlqProducer;
-
     private FraudProcessor processor;
-    private final ObjectMapper mapper = new ObjectMapper();
-    private final CircuitBreaker circuitBreaker = CircuitBreaker.ofDefaults("test-cb");
 
     @BeforeEach
     void setup() {

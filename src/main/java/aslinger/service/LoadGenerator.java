@@ -2,13 +2,12 @@ package aslinger.service;
 
 import aslinger.model.Transaction;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Standalone Utility: Not a Spring Bean.
@@ -35,14 +34,12 @@ public class LoadGenerator implements Runnable {
             double chance = ThreadLocalRandom.current().nextDouble();
 
             if (chance > 0.998) {
-                // SCENARIO 1: Velocity Attack (0.2%)
                 String badActor = "USER-" + UUID.randomUUID().toString().substring(0, 5);
                 log.info("⚠️ SIMULATING VELOCITY ATTACK: {}", badActor);
                 for (int j = 0; j < 10; j++) {
                     send(new Transaction(UUID.randomUUID().toString(), UUID.randomUUID().toString(), badActor, 50.00, System.currentTimeMillis()));
                 }
             } else if (chance > 0.995) {
-                // SCENARIO 2: High Value Theft (0.3%)
                 log.info("⚠️ SIMULATING HIGH-VALUE THEFT");
                 send(new Transaction(UUID.randomUUID().toString(), UUID.randomUUID().toString(), "USER-" + UUID.randomUUID().toString().substring(0, 5), 9500.00, System.currentTimeMillis()));
             } else {

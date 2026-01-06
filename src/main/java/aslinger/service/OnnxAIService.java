@@ -4,8 +4,6 @@ import ai.onnxruntime.OnnxTensor;
 import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtSession;
 import aslinger.model.Transaction;
-import org.springframework.stereotype.Service;
-
 import java.nio.FloatBuffer;
 import java.util.Map;
 
