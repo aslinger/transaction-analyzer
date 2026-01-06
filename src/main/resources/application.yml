@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: transaction-analyzer
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: fraud-detection-group
+      auto-offset-reset: latest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+app:
+  topic:
+    source: transactions
+    dlq: transactions-dlq
+  fraud:
+    default-threshold: 8000.0
+    model-path: fraud_model.onnx
