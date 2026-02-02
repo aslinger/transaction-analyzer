@@ -17,6 +17,17 @@ applies a multi-layered fraud detection strategy:
 2. **ML Layer:** Embedded ONNX Runtime for real-time inference without network latency.
 3. **Operational Layer:** Dynamic Control Plane to adjust risk thresholds at runtime.
 
+## 🏗 Architecture & Decisions
+This system is engineered for **100k TPS** with a strict <5ms p99 latency budget. Key architectural trade-offs are documented below:
+
+| ID | Decision | Status | Context |
+| :--- | :--- | :--- | :--- |
+| [ADR-001](docs/adr/001-java-virtual-threads.md) | **Java 21 Virtual Threads** | ![Accepted](https://img.shields.io/badge/Accepted-2ea44f?style=flat-square) | Concurrency model for high-throughput I/O. |
+| [ADR-002](docs/adr/002-embedded-onnx-inference.md) | **Embedded ONNX Runtime** | ![Accepted](https://img.shields.io/badge/Accepted-2ea44f?style=flat-square) | Zero-network latency for AI inference. |
+| [ADR-003](docs/adr/003-redis-velocity-checks.md) | **Redis Lua Velocity** | ![Accepted](https://img.shields.io/badge/Accepted-2ea44f?style=flat-square) | Atomic sliding windows without locks. |
+
+> *See [docs/adr/](docs/adr/) for the full decision log.*
+
 ```mermaid
 graph TD
 %% Actors
