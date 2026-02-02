@@ -13,20 +13,9 @@
 This system ingests high-velocity financial transactions, processes them using **Virtual Threads** for concurrency, and
 applies a multi-layered fraud detection strategy:
 
-1. **Stateful Layer:** Redis Sliding Windows for velocity checks (e.g., "10 transactions in 10 seconds").
-2. **ML Layer:** Embedded ONNX Runtime for real-time inference without network latency.
-3. **Operational Layer:** Dynamic Control Plane to adjust risk thresholds at runtime.
-
-## 🏗 Architecture & Decisions
-This system is engineered for **100k TPS** with a strict <5ms p99 latency budget. Key architectural trade-offs are documented below:
-
-| ID | Decision | Status | Context |
-| :--- | :--- | :--- | :--- |
-| [ADR-001](docs/adr/001-java-virtual-threads.md) | **Java 21 Virtual Threads** | ![Accepted](https://img.shields.io/badge/Accepted-2ea44f?style=flat-square) | Concurrency model for high-throughput I/O. |
-| [ADR-002](docs/adr/002-embedded-onnx-inference.md) | **Embedded ONNX Runtime** | ![Accepted](https://img.shields.io/badge/Accepted-2ea44f?style=flat-square) | Zero-network latency for AI inference. |
-| [ADR-003](docs/adr/003-redis-velocity-checks.md) | **Redis Lua Velocity** | ![Accepted](https://img.shields.io/badge/Accepted-2ea44f?style=flat-square) | Atomic sliding windows without locks. |
-
-> *See [docs/adr/](docs/adr/) for the full decision log.*
+1. **Stateful Layer:** [Redis Sliding Windows](docs/adr/003-redis-velocity-checks.md) for velocity checks (e.g., "10 transactions in 10 seconds").
+2. **ML Layer:** [Embedded ONNX Runtime](docs/adr/002-embedded-onnx-inference.md) for real-time inference without network latency.
+3. **Resilience Layer:** [Thread Pool Bulkheads](docs/adr/004-thread-pool-bulkheading.md) via Lane Management to isolate tenant load.
 
 ```mermaid
 graph TD
@@ -74,38 +63,17 @@ graph TD
 ```
 
 ---
+## 🏗 Architecture & Decisions
+This system is engineered for **100k TPS** with a strict <5ms p99 latency budget. Key architectural trade-offs are documented below:
 
-## 💡 Design Decisions & Trade-offs
+| ID                                                 | Decision                    | Status                                                                      | Context |
+|:---------------------------------------------------|:----------------------------|:----------------------------------------------------------------------------| :--- |
+| [ADR-001](docs/adr/001-java-virtual-threads.md)    | **Java 21 Virtual Threads** | ![Accepted](https://img.shields.io/badge/Accepted-2ea44f?style=flat-square) | Concurrency model for high-throughput I/O. |
+| [ADR-002](docs/adr/002-embedded-onnx-inference.md) | **Embedded ONNX Runtime**   | ![Accepted](https://img.shields.io/badge/Accepted-2ea44f?style=flat-square) | Zero-network latency for AI inference. |
+| [ADR-003](docs/adr/003-redis-velocity-checks.md)   | **Redis Lua Velocity**      | ![Accepted](https://img.shields.io/badge/Accepted-2ea44f?style=flat-square) | Atomic sliding windows without locks. |
+| [ADR-004](docs/adr/004-thread-pool-bulkheading.md) | **Thread Pool Bulkheads**   | ![Accepted](https://img.shields.io/badge/Accepted-2ea44f?style=flat-square) | Sharded processing lanes to prevent starvation. |
 
-### 1. Embedded AI (ONNX) over HTTP APIs
-
-**Decision:** Exported the Python model to `.onnx` and loaded it directly into the Java process using `onnxruntime`.
-
-* **Pros:** **Zero network latency**. Inference takes <0.5ms vs 100ms for an external REST call. Allows the system to
-  handle 10k+ TPS on a single node.
-* **Cons:** Coupling. The model deployment requires a service redeploy (unless built with a hot-reload watcher).
-
-### 2. Virtual Threads (Project Loom)
-
-**Decision:** Used Java 21 `Executors.newVirtualThreadPerTaskExecutor()` inside a custom `LaneManager`.
-
-* **Pros:** The "Thread-per-Request" model is readable and debuggable, unlike Reactive Streams (WebFlux), while matching
-  their throughput.
-* **Cons:** Slightly higher heap usage than non-blocking event loops.
-
-### 3. Stateful Velocity Checks (Redis ZSET)
-
-**Decision:** Implemented Sliding Window Rate Limiting using Redis Sorted Sets (`ZADD`, `ZREMRANGEBYSCORE`).
-
-* **Pros:** Mathematically accurate. Detects attacks that straddle the "top of the minute" (which Fixed Windows miss).
-* **Cons:** Higher memory/CPU cost on Redis compared to simple counters. Mitigated by aggressive TTLs (Expiry).
-
-### 4. Bulkheading (Lane Management)
-
-**Decision:** Sharded processing into isolated thread pools based on User ID.
-
-* **Pros:** A single "Noisy Neighbor" (or a user under attack) cannot starve the thread pool for other users.
-* **Cons:** Added complexity in the consumer routing logic.
+> *See [docs/adr/](docs/adr/) for the full decision log.*
 
 ---
 
